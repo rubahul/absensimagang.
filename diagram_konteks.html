@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagram Konteks - Sistem Absensi Magang Sapacode ID</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(20, 27, 45, 0.7);
+            --border-color: rgba(99, 102, 241, 0.15);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            
+            /* Actor Colors */
+            --color-guest: #f59e0b;     /* Orange */
+            --color-mahasiswa: #10b981; /* Green */
+            --color-admin: #ef4444;     /* Red */
+            --color-db: #06b6d4;        /* Teal/Cyan */
+            --color-pdf: #ec4899;       /* Pink */
+            --color-system: #6366f1;    /* Indigo */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.05) 0%, transparent 40%);
+        }
+
+        header {
+            padding: 20px 40px;
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-section p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        /* MAIN CONTENT LAYOUT */
+        .workspace {
+            display: flex;
+            flex: 1;
+            position: relative;
+            height: calc(100vh - 78px);
+        }
+
+        /* DIAGRAM CONTAINER */
+        .diagram-container {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.5) 0%, var(--bg-color) 100%);
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .canvas {
+            position: relative;
+            width: 1050px;
+            height: 720px;
+            min-width: 1050px;
+            min-height: 720px;
+            user-select: none;
+        }
+
+        /* SVG Connections */
+        .connections-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Connection Path Styles */
+        .flow-path {
+            fill: none;
+            stroke-width: 2.5;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            pointer-events: stroke;
+        }
+
+        /* Active moving dash style */
+        .flow-dash {
+            fill: none;
+            stroke-width: 3;
+            stroke-dasharray: 8 10;
+            animation: flow 30s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes flow {
+            to {
+                stroke-dashoffset: -1000;
+            }
+        }
+
+        /* Glow effects for active paths */
+        .flow-glow {
+            fill: none;
+            stroke-width: 6;
+            opacity: 0;
+            filter: blur(4px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* Hover flow triggers */
+        .flow-group {
+            cursor: pointer;
+            pointer-events: stroke;
+        }
+        
+        .flow-group:hover .flow-path {
+            stroke-width: 4px;
+        }
+
+        .flow-group:hover .flow-glow {
+            opacity: 0.6;
+        }
+
+        /* NODES (ACTORS & SYSTEM) */
+        .node {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 20;
+            border: 2.5px solid transparent;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            padding: 10px;
+        }
+
+        .node:hover {
+            transform: scale(1.08) translateY(-5px);
+        }
+
+        .node-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .node-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .node-subtitle {
+            font-size: 10px;
+            margin-top: 4px;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        /* Specific Node Colors & Positions */
+        .node-system {
+            width: 250px;
+            height: 120px;
+            border-radius: 18px;
+            top: 280px;
+            left: 400px;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+            border-color: var(--color-system);
+            box-shadow: 0 0 35px rgba(99, 102, 241, 0.25);
+        }
+        .node-system .node-icon {
+            color: #818cf8;
+            font-size: 32px;
+        }
+        .node-system:hover {
+            box-shadow: 0 0 50px rgba(99, 102, 241, 0.45);
+        }
+
+        .node-guest {
+            width: 140px;
+            height: 140px;
+            top: 60px;
+            left: 80px;
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--color-guest);
+            color: var(--color-guest);
+            backdrop-filter: blur(8px);
+        }
+        .node-guest:hover {
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.3);
+            background: rgba(245, 158, 11, 0.25);
+        }
+
+        .node-mahasiswa {
+            width: 140px;
+            height: 140px;
+            top: 280px;
+            left: 40px;
+            background: rgba(16, 185, 129, 0.1);
+            border-color: var(--color-mahasiswa);
+            color: var(--color-mahasiswa);
+            backdrop-filter: blur(8px);
+        }
+        .node-mahasiswa:hover {
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+            background: rgba(16, 185, 129, 0.25);
+        }
+
+        .node-admin {
+            width: 140px;
+            height: 140px;
+            top: 500px;
+            left: 80px;
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--color-admin);
+            color: var(--color-admin);
+            backdrop-filter: blur(8px);
+        }
+        .node-admin:hover {
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        .node-db {
+            width: 140px;
+            height: 140px;
+            top: 510px;
+            left: 455px;
+            background: rgba(6, 182, 212, 0.1);
+            border-color: var(--color-db);
+            color: var(--color-db);
+            backdrop-filter: blur(8px);
+        }
+        .node-db:hover {
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.3);
+            background: rgba(6, 182, 212, 0.25);
+        }
+
+        .node-pdf {
+            width: 140px;
+            height: 140px;
+            top: 270px;
+            left: 840px;
+            background: rgba(236, 72, 153, 0.1);
+            border-color: var(--color-pdf);
+            color: var(--color-pdf);
+            backdrop-filter: blur(8px);
+        }
+        .node-pdf:hover {
+            box-shadow: 0 0 30px rgba(236, 72, 153, 0.3);
+            background: rgba(236, 72, 153, 0.25);
+        }
+
+
+        /* DATA FLOW LABELS (CAPSULES OVERLAY) */
+        .flow-label {
+            position: absolute;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 30;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .flow-label i {
+            font-size: 10px;
+        }
+
+        .flow-label:hover {
+            transform: scale(1.05) translateY(-2px);
+            background: rgba(30, 41, 59, 0.95);
+            z-index: 40;
+        }
+
+        /* Color Themes for labels */
+        .label-guest { border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+        .label-guest:hover { box-shadow: 0 0 12px rgba(245, 158, 11, 0.3); }
+        
+        .label-mahasiswa { border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+        .label-mahasiswa:hover { box-shadow: 0 0 12px rgba(16, 185, 129, 0.3); }
+        
+        .label-admin { border-color: rgba(239, 68, 68, 0.4); color: #f87171; }
+        .label-admin:hover { box-shadow: 0 0 12px rgba(239, 68, 68, 0.3); }
+        
+        .label-db { border-color: rgba(6, 182, 212, 0.4); color: #22d3ee; }
+        .label-db:hover { box-shadow: 0 0 12px rgba(6, 182, 212, 0.3); }
+        
+        .label-pdf { border-color: rgba(236, 72, 153, 0.4); color: #f472b6; }
+        .label-pdf:hover { box-shadow: 0 0 12px rgba(236, 72, 153, 0.3); }
+
+        /* SIDEBAR PANEL */
+        .sidebar {
+            width: 350px;
+            background: var(--panel-bg);
+            border-left: 1px solid var(--border-color);
+            backdrop-filter: blur(16px);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            z-index: 50;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 40px;
+            background: rgba(11, 15, 25, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            border-color: rgba(99, 102, 241, 0.6);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 15px;
+            color: var(--text-muted);
+        }
+
+        .info-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 18px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .info-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .info-card-header i {
+            font-size: 20px;
+        }
+
+        .info-card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .info-body {
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+
+        .info-body p {
+            margin-bottom: 12px;
+        }
+
+        .info-body ul {
+            padding-left: 18px;
+            margin-bottom: 12px;
+        }
+
+        .info-body li {
+            margin-bottom: 6px;
+        }
+
+        .badge-flow {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .badge-in { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-out { background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); }
+
+        .legend {
+            background: rgba(11, 15, 25, 0.4);
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 12px;
+        }
+
+        .legend-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-main);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* DIMMED STATE FOR FADE EFFECTS */
+        .dimmed {
+            opacity: 0.15 !important;
+        }
+        
+        .highlighted-path {
+            stroke-width: 4.5px !important;
+        }
+
+        /* MODAL EXPORT */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #111827;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 22px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: var(--text-main);
+        }
+
+        .modal-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .modal-body textarea {
+            width: 100%;
+            height: 250px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: #10b981;
+            font-family: monospace;
+            padding: 15px;
+            font-size: 11px;
+            resize: none;
+            outline: none;
+        }
+
+        /* RESPONSIVE WARNING */
+        @media (max-width: 1024px) {
+            .workspace {
+                flex-direction: column;
+                height: auto;
+                overflow: visible;
+            }
+            .diagram-container {
+                overflow-x: auto;
+                min-height: 750px;
+            }
+            .sidebar {
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1><i class="fa-solid fa-circle-nodes"></i> DIAGRAM KONTEKS INTERAKTIF</h1>
+            <p>Sistem Absensi Magang (Sapacode ID) • DFD Level 0</p>
+        </div>
+        <div class="actions">
+            <button class="btn" id="btn-reset"><i class="fa-solid fa-rotate-left"></i> Reset View</button>
+            <button class="btn btn-primary" id="btn-export"><i class="fa-solid fa-file-arrow-down"></i> Export SVG</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <!-- DIAGRAM CANVAS CONTAINER -->
+        <div class="diagram-container">
+            <div class="canvas" id="diagram-canvas">
+                
+                <!-- SVG CONNECTIONS -->
+                <svg class="connections-svg" id="svg-element" viewBox="0 0 1050 720">
+                    <defs>
+                        <!-- Markers for arrowheads -->
+                        <marker id="arr-guest" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                        </marker>
+                        <marker id="arr-mahasiswa" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+                        </marker>
+                        <marker id="arr-admin" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+                        </marker>
+                        <marker id="arr-db" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#06b6d4" />
+                        </marker>
+                        <marker id="arr-pdf" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ec4899" />
+                        </marker>
+                    </defs>
+
+                    <!-- CONNECTORS GROUP -->
+                    
+                    <!-- 1. Calon Mahasiswa (Guest) Connections -->
+                    <!-- Input: Pendaftaran -->
+                    <g class="flow-group" id="flow-g-pendaftaran" data-flow="g-pendaftaran">
+                        <path class="flow-glow" d="M 180, 160 C 240, 160 300, 200 410, 280" stroke="#f59e0b" />
+                        <path class="flow-path" d="M 180, 160 C 240, 160 300, 200 410, 280" stroke="#f59e0b" marker-end="url(#arr-guest)" />
+                        <path class="flow-dash" d="M 180, 160 C 240, 160 300, 200 410, 280" stroke="#f59e0b" />
+                    </g>
+                    <!-- Output: Status Pendaftaran -->
+                    <g class="flow-group" id="flow-g-status" data-flow="g-status">
+                        <path class="flow-glow" d="M 400, 300 C 310, 250 250, 200 170, 175" stroke="#f59e0b" />
+                        <path class="flow-path" d="M 400, 300 C 310, 250 250, 200 170, 175" stroke="#f59e0b" stroke-dasharray="4 4" marker-end="url(#arr-guest)" />
+                        <path class="flow-dash" d="M 400, 300 C 310, 250 250, 200 170, 175" stroke="#f59e0b" />
+                    </g>
+
+                    <!-- 2. Mahasiswa Magang Connections -->
+                    <!-- Input: Login & Data Input -->
+                    <g class="flow-group" id="flow-m-input" data-flow="m-input">
+                        <path class="flow-glow" d="M 180, 320 C 250, 290 320, 290 395, 310" stroke="#10b981" />
+                        <path class="flow-path" d="M 180, 320 C 250, 290 320, 290 395, 310" stroke="#10b981" marker-end="url(#arr-mahasiswa)" />
+                        <path class="flow-dash" d="M 180, 320 C 250, 290 320, 290 395, 310" stroke="#10b981" />
+                    </g>
+                    <!-- Input: Presensi / Absen & Logbook -->
+                    <g class="flow-group" id="flow-m-presensi" data-flow="m-presensi">
+                        <path class="flow-glow" d="M 180, 340 C 250, 325 320, 325 395, 335" stroke="#10b981" />
+                        <path class="flow-path" d="M 180, 340 C 250, 325 320, 325 395, 335" stroke="#10b981" marker-end="url(#arr-mahasiswa)" />
+                        <path class="flow-dash" d="M 180, 340 C 250, 325 320, 325 395, 335" stroke="#10b981" />
+                    </g>
+                    <!-- Output: Dashboard & Riwayat -->
+                    <g class="flow-group" id="flow-m-output" data-flow="m-output">
+                        <path class="flow-glow" d="M 395, 360 C 320, 370 250, 375 180, 360" stroke="#10b981" />
+                        <path class="flow-path" d="M 395, 360 C 320, 370 250, 375 180, 360" stroke="#10b981" stroke-dasharray="4 4" marker-end="url(#arr-mahasiswa)" />
+                        <path class="flow-dash" d="M 395, 360 C 320, 370 250, 375 180, 360" stroke="#10b981" />
+                    </g>
+
+                    <!-- 3. Administrator Connections -->
+                    <!-- Input: Login & Konfigurasi -->
+                    <g class="flow-group" id="flow-a-input" data-flow="a-input">
+                        <path class="flow-glow" d="M 175, 500 C 240, 470 310, 420 395, 380" stroke="#ef4444" />
+                        <path class="flow-path" d="M 175, 500 C 240, 470 310, 420 395, 380" stroke="#ef4444" marker-end="url(#arr-admin)" />
+                        <path class="flow-dash" d="M 175, 500 C 240, 470 310, 420 395, 380" stroke="#ef4444" />
+                    </g>
+                    <!-- Input: Kelola & Validasi -->
+                    <g class="flow-group" id="flow-a-kelola" data-flow="a-kelola">
+                        <path class="flow-glow" d="M 195, 520 C 260, 500 320, 440 410, 395" stroke="#ef4444" />
+                        <path class="flow-path" d="M 195, 520 C 260, 500 320, 440 410, 395" stroke="#ef4444" marker-end="url(#arr-admin)" />
+                        <path class="flow-dash" d="M 195, 520 C 260, 500 320, 440 410, 395" stroke="#ef4444" />
+                    </g>
+                    <!-- Output: Rekap & Notifikasi -->
+                    <g class="flow-group" id="flow-a-output" data-flow="a-output">
+                        <path class="flow-glow" d="M 430, 400 C 350, 470 290, 530 180, 545" stroke="#ef4444" />
+                        <path class="flow-path" d="M 430, 400 C 350, 470 290, 530 180, 545" stroke="#ef4444" stroke-dasharray="4 4" marker-end="url(#arr-admin)" />
+                        <path class="flow-dash" d="M 430, 400 C 350, 470 290, 530 180, 545" stroke="#ef4444" />
+                    </g>
+
+                    <!-- 4. Database MySQL Connections -->
+                    <!-- Input/Write: Query DDL/DML -->
+                    <g class="flow-group" id="flow-db-write" data-flow="db-write">
+                        <path class="flow-glow" d="M 490, 400 C 475, 440 475, 470 490, 505" stroke="#06b6d4" />
+                        <path class="flow-path" d="M 490, 400 C 475, 440 475, 470 490, 505" stroke="#06b6d4" marker-end="url(#arr-db)" />
+                        <path class="flow-dash" d="M 490, 400 C 475, 440 475, 470 490, 505" stroke="#06b6d4" />
+                    </g>
+                    <!-- Output/Read: Result data -->
+                    <g class="flow-group" id="flow-db-read" data-flow="db-read">
+                        <path class="flow-glow" d="M 530, 505 C 545, 470 545, 440 530, 400" stroke="#06b6d4" />
+                        <path class="flow-path" d="M 530, 505 C 545, 470 545, 440 530, 400" stroke="#06b6d4" stroke-dasharray="4 4" marker-end="url(#arr-db)" />
+                        <path class="flow-dash" d="M 530, 505 C 545, 470 545, 440 530, 400" stroke="#06b6d4" />
+                    </g>
+
+                    <!-- 5. PDF Engine (FPDF) Connections -->
+                    <!-- Input: Params data -->
+                    <g class="flow-group" id="flow-pdf-write" data-flow="pdf-write">
+                        <path class="flow-glow" d="M 650, 310 C 710, 290 770, 290 835, 310" stroke="#ec4899" />
+                        <path class="flow-path" d="M 650, 310 C 710, 290 770, 290 835, 310" stroke="#ec4899" marker-end="url(#arr-pdf)" />
+                        <path class="flow-dash" d="M 650, 310 C 710, 290 770, 290 835, 310" stroke="#ec4899" />
+                    </g>
+                    <!-- Output: PDF Dokumen -->
+                    <g class="flow-group" id="flow-pdf-read" data-flow="pdf-read">
+                        <path class="flow-glow" d="M 835, 350 C 770, 370 710, 370 650, 350" stroke="#ec4899" />
+                        <path class="flow-path" d="M 835, 350 C 770, 370 710, 370 650, 350" stroke="#ec4899" stroke-dasharray="4 4" marker-end="url(#arr-pdf)" />
+                        <path class="flow-dash" d="M 835, 350 C 770, 370 710, 370 650, 350" stroke="#ec4899" />
+                    </g>
+                </svg>
+
+                <!-- NODES ELEMENTS -->
+                
+                <!-- Central System -->
+                <div class="node node-system" id="node-system" data-node="system">
+                    <i class="node-icon fa-solid fa-laptop-code"></i>
+                    <div class="node-title">Sistem Absensi Magang</div>
+                    <div class="node-subtitle">Platform Sapacode ID (Core PHP)</div>
+                </div>
+
+                <!-- Entity: Calon Mahasiswa (Guest) -->
+                <div class="node node-guest" id="node-guest" data-node="guest">
+                    <i class="node-icon fa-solid fa-user-clock"></i>
+                    <div class="node-title">Calon Mahasiswa</div>
+                    <div class="node-subtitle">(Guest / Pendaftar)</div>
+                </div>
+
+                <!-- Entity: Mahasiswa Magang -->
+                <div class="node node-mahasiswa" id="node-mahasiswa" data-node="mahasiswa">
+                    <i class="node-icon fa-solid fa-user-graduate"></i>
+                    <div class="node-title">Mahasiswa Magang</div>
+                    <div class="node-subtitle">(Pengguna Terdaftar)</div>
+                </div>
+
+                <!-- Entity: Admin -->
+                <div class="node node-admin" id="node-admin" data-node="admin">
+                    <i class="node-icon fa-solid fa-user-shield"></i>
+                    <div class="node-title">Administrator</div>
+                    <div class="node-subtitle">(Pengelola/Admin)</div>
+                </div>
+
+                <!-- Entity: Database -->
+                <div class="node node-db" id="node-db" data-node="db">
+                    <i class="node-icon fa-solid fa-database"></i>
+                    <div class="node-title">Database MySQL</div>
+                    <div class="node-subtitle">(Penyimpanan Relasional)</div>
+                </div>
+
+                <!-- Entity: PDF Engine -->
+                <div class="node node-pdf" id="node-pdf" data-node="pdf">
+                    <i class="node-icon fa-solid fa-file-pdf"></i>
+                    <div class="node-title">FPDF Engine</div>
+                    <div class="node-subtitle">(Laporan Eksternal)</div>
+                </div>
+
+                <!-- FLOW LABELS (CAPSULES OVERLAYED ON PATHS MID-POINTS) -->
+                
+                <!-- Calon Mahasiswa Labels -->
+                <div class="flow-label label-guest" style="top: 155px; left: 210px;" data-flow-trigger="g-pendaftaran">
+                    <i class="fa-solid fa-arrow-right"></i> Data Pendaftaran
+                </div>
+                <div class="flow-label label-guest" style="top: 220px; left: 240px;" data-flow-trigger="g-status">
+                    <i class="fa-solid fa-arrow-left"></i> Status Kelulusan & Notif
+                </div>
+
+                <!-- Mahasiswa Magang Labels -->
+                <div class="flow-label label-mahasiswa" style="top: 260px; left: 200px;" data-flow-trigger="m-input">
+                    <i class="fa-solid fa-arrow-right"></i> Data Login & Profil
+                </div>
+                <div class="flow-label label-mahasiswa" style="top: 310px; left: 210px;" data-flow-trigger="m-presensi">
+                    <i class="fa-solid fa-arrow-right"></i> Presensi & Logbook
+                </div>
+                <div class="flow-label label-mahasiswa" style="top: 385px; left: 200px;" data-flow-trigger="m-output">
+                    <i class="fa-solid fa-arrow-left"></i> Dashboard & Riwayat
+                </div>
+
+                <!-- Admin Labels -->
+                <div class="flow-label label-admin" style="top: 450px; left: 210px;" data-flow-trigger="a-input">
+                    <i class="fa-solid fa-arrow-right"></i> Kredensial & Pengaturan
+                </div>
+                <div class="flow-label label-admin" style="top: 495px; left: 250px;" data-flow-trigger="a-kelola">
+                    <i class="fa-solid fa-arrow-right"></i> Terima Pendaftar & Kelola Data
+                </div>
+                <div class="flow-label label-admin" style="top: 550px; left: 220px;" data-flow-trigger="a-output">
+                    <i class="fa-solid fa-arrow-left"></i> Rekap Global & Notif Pending
+                </div>
+
+                <!-- Database MySQL Labels -->
+                <div class="flow-label label-db" style="top: 450px; left: 350px;" data-flow-trigger="db-write">
+                    <i class="fa-solid fa-arrow-down"></i> Query Mutasi (DML)
+                </div>
+                <div class="flow-label label-db" style="top: 450px; left: 550px;" data-flow-trigger="db-read">
+                    <i class="fa-solid fa-arrow-up"></i> Data Retrieve (SELECT)
+                </div>
+
+                <!-- PDF Engine Labels -->
+                <div class="flow-label label-pdf" style="top: 265px; left: 690px;" data-flow-trigger="pdf-write">
+                    <i class="fa-solid fa-arrow-right"></i> Request & Parameter Cetak
+                </div>
+                <div class="flow-label label-pdf" style="top: 375px; left: 700px;" data-flow-trigger="pdf-read">
+                    <i class="fa-solid fa-arrow-left"></i> Dokumen PDF Laporan
+                </div>
+
+            </div>
+        </div>
+
+        <!-- SIDEBAR DETAILS & CONTROLS -->
+        <div class="sidebar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-input" placeholder="Cari Aliran Data (e.g. Absen)...">
+            </div>
+
+            <div class="info-card" id="info-card">
+                <div class="info-card-header" id="info-header" style="color: var(--color-system)">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span class="info-card-title">Petunjuk Interaksi</span>
+                </div>
+                <div class="info-body" id="info-body">
+                    <p>Diagram ini menampilkan data flow tingkat 0 (Diagram Konteks) dari sistem Anda.</p>
+                    <p><strong>Cara Menggunakan:</strong></p>
+                    <ul>
+                        <li>Arahkan kursor (hover) ke <strong>Entitas Eksternal</strong> untuk menyaring dan fokus pada aliran data entitas tersebut.</li>
+                        <li>Klik pada <strong>Label Aliran Data</strong> atau garis panah untuk melihat spesifikasi detail, parameter, dan tabel database yang terpengaruh.</li>
+                        <li>Gunakan fitur <strong>Pencarian</strong> di atas untuk memfilter data tertentu dengan cepat.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="legend">
+                <div class="legend-title">Legenda Entitas</div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--color-guest)"></div>
+                    <span>Calon Mahasiswa (Guest)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--color-mahasiswa)"></div>
+                    <span>Mahasiswa Magang (User)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--color-admin)"></div>
+                    <span>Administrator (Admin)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--color-db)"></div>
+                    <span>Database MySQL</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--color-pdf)"></div>
+                    <span>PDF Engine (FPDF)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SVG SOURCE -->
+    <div class="modal" id="export-modal">
+        <div class="modal-content">
+            <span class="modal-close" id="modal-close">&times;</span>
+            <div class="modal-title">Export Vector SVG</div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;">
+                Kode SVG di bawah ini adalah representasi grafis murni (vector) dari diagram konteks. Anda dapat menyalin dan menyimpannya sebagai file <code>.svg</code> untuk dimasukkan ke laporan Word/PDF.
+            </p>
+            <div class="modal-body">
+                <textarea id="svg-source-text" readonly></textarea>
+            </div>
+            <button class="btn btn-primary" id="btn-copy-code" style="margin-top: 15px; width: 100%; justify-content: center;">
+                <i class="fa-solid fa-copy"></i> Salin Kode SVG
+            </button>
+        </div>
+    </div>
+
+    <!-- DATA FLOW DETAILS DATABASE -->
+    <script>
+        const flowDetails = {
+            'g-pendaftaran': {
+                title: 'Data Pendaftaran Calon Mahasiswa',
+                badge: 'Input',
+                color: 'var(--color-guest)',
+                icon: 'fa-user-clock',
+                html: `
+                    <p>Calon Mahasiswa mengirimkan data registrasi baru melalui halaman pendaftaran publik (<code>register.php</code>).</p>
+                    <p><strong>Parameter Data:</strong></p>
+                    <ul>
+                        <li><code>nama</code>: Nama Lengkap</li>
+                        <li><code>nim</code>: Nomor Induk Mahasiswa</li>
+                        <li><code>universitas</code>: Kampus Asal</li>
+                        <li><code>jurusan</code>: Program Studi</li>
+                        <li><code>mulai_magang</code> / <code>akhir_magang</code>: Rentang Waktu</li>
+                        <li><code>email</code> / <code>no_telp</code>: Kontak</li>
+                        <li><code>foto</code>: Berkas Foto Profil</li>
+                    </ul>
+                    <p><strong>Tabel Database Terkait:</strong></p>
+                    <ul>
+                        <li><code>tbl_mahasiswa</code> (INSERT dengan <code>status_pendaftaran = 'pending'</code>)</li>
+                        <li><code>tbl_user</code> (INSERT user dengan kode_mahasiswa unik)</li>
+                    </ul>
+                `
+            },
+            'g-status': {
+                title: 'Status Hasil Pendaftaran',
+                badge: 'Output',
+                color: 'var(--color-guest)',
+                icon: 'fa-bell',
+                html: `
+                    <p>Sistem memberikan informasi timbal balik ke Calon Mahasiswa mengenai kelulusan atau status pendaftaran mereka.</p>
+                    <p><strong>Bentuk Output:</strong></p>
+                    <ul>
+                        <li>Notifikasi pop-up pada interface web sesaat setelah mendaftar (Pesan Berhasil/Gagal).</li>
+                        <li>Status akun pending yang di-review oleh Administrator sebelum akun mahasiswa aktif dan dapat digunakan login absensi.</li>
+                    </ul>
+                `
+            },
+            'm-input': {
+                title: 'Data Login & Perubahan Profil',
+                badge: 'Input',
+                color: 'var(--color-mahasiswa)',
+                icon: 'fa-user-graduate',
+                html: `
+                    <p>Mahasiswa terdaftar mengirim kredensial login untuk masuk ke dashboard pribadi dan melakukan pengelolaan profil.</p>
+                    <p><strong>Kredensial Login:</strong></p>
+                    <ul>
+                        <li><code>username</code>: NIM atau username buatan admin</li>
+                        <li><code>password</code>: MD5 hash password</li>
+                    </ul>
+                    <p><strong>Data Perubahan Profil (profil.php):</strong></p>
+                    <ul>
+                        <li>Ganti Password akun</li>
+                        <li>Unggah foto profil baru</li>
+                        <li>Update alamat & nomor telepon</li>
+                    </ul>
+                    <p><strong>Tabel Database Terkait:</strong></p>
+                    <ul>
+                        <li><code>tbl_user</code> (SELECT auth, UPDATE password)</li>
+                        <li><code>tbl_mahasiswa</code> (UPDATE alamat, no_telp, foto)</li>
+                    </ul>
+                `
+            },
+            'm-presensi': {
+                title: 'Kirim Data Presensi & Kegiatan',
+                badge: 'Input',
+                color: 'var(--color-mahasiswa)',
+                icon: 'fa-calendar-check',
+                html: `
+                    <p>Mahasiswa melakukan aksi kehadiran harian dan pelaporan logbook kegiatan magang secara berkala.</p>
+                    <p><strong>Data Presensi (absen.php):</strong></p>
+                    <ul>
+                        <li>Absen Masuk & Absen Pulang (Menyimpan jam server)</li>
+                        <li>Pengajuan Izin/Sakit (Menyimpan string alasan ketidakhadiran)</li>
+                    </ul>
+                    <p><strong>Data Kegiatan Harian (kegiatan.php):</strong></p>
+                    <ul>
+                        <li><code>kegiatan</code>: Deskripsi pekerjaan / logbook</li>
+                        <li><code>waktu_awal</code> / <code>waktu_akhir</code>: Waktu pengerjaan</li>
+                    </ul>
+                    <p><strong>Tabel Database Terkait:</strong></p>
+                    <ul>
+                        <li><code>tbl_absensi</code> (INSERT / UPDATE)</li>
+                        <li><code>tbl_alasan</code> (INSERT alasan tidak masuk)</li>
+                        <li><code>tbl_kegiatan</code> (INSERT logbook kegiatan)</li>
+                    </ul>
+                `
+            },
+            'm-output': {
+                title: 'Tampilan Dashboard & Riwayat Pribadi',
+                badge: 'Output',
+                color: 'var(--color-mahasiswa)',
+                icon: 'fa-desktop',
+                html: `
+                    <p>Sistem memproses data transaksi absensi dan logbook untuk disajikan kembali ke halaman mahasiswa.</p>
+                    <p><strong>Data yang Diterima Mahasiswa:</strong></p>
+                    <ul>
+                        <li><strong>Dashboard Statistik:</strong> Status absensi hari ini, jumlah hari masuk, sakit, izin, dan alpa secara grafis.</li>
+                        <li><strong>Riwayat Absen:</strong> Log absensi dari awal magang hingga hari ini beserta jam absen masuk & pulang.</li>
+                        <li><strong>Riwayat Kegiatan:</strong> Logbook daftar aktivitas harian yang pernah diinput.</li>
+                    </ul>
+                `
+            },
+            'a-input': {
+                title: 'Kredensial & Konfigurasi Sistem',
+                badge: 'Input',
+                color: 'var(--color-admin)',
+                icon: 'fa-gear',
+                html: `
+                    <p>Administrator login untuk mengelola operasional dan melakukan pengaturan parameter absensi magang instansi.</p>
+                    <p><strong>Pengaturan Konfigurasi (pengaturan/index.php):</strong></p>
+                    <ul>
+                        <li><strong>Profil Instansi:</strong> Nama instansi, pimpinan, pembimbing magang, no. telepon, alamat, website, dan upload logo.</li>
+                        <li><strong>Waktu Absensi:</strong> Jam mulai absen dan batas akhir absen datang/pulang.</li>
+                    </ul>
+                    <p><strong>Tabel Database Terkait:</strong></p>
+                    <ul>
+                        <li><code>tbl_site</code> (UPDATE konfigurasi profil instansi)</li>
+                        <li><code>tbl_setting_absensi</code> (UPDATE jam batas absen)</li>
+                        <li><code>tbl_user</code> (SELECT auth admin)</li>
+                    </ul>
+                `
+            },
+            'a-kelola': {
+                title: 'Persetujuan Pendaftar & Kelola Data',
+                badge: 'Input',
+                color: 'var(--color-admin)',
+                icon: 'fa-users-gear',
+                html: `
+                    <p>Admin mengelola entitas master dan melakukan verifikasi pendaftaran calon mahasiswa magang.</p>
+                    <p><strong>Aksi Persetujuan Pendaftaran:</strong></p>
+                    <ul>
+                        <li><strong>Terima Pendaftaran (terima.php):</strong> Menyetujui pendaftar dan memicu pengaturan password & username akun mahasiswa.</li>
+                        <li><strong>Tolak Pendaftaran (tolak.php):</strong> Menolak registrasi calon mahasiswa.</li>
+                    </ul>
+                    <p><strong>Aksi Manajemen Data Master:</strong></p>
+                    <ul>
+                        <li>Mengelola data Mahasiswa Aktif (Tambah, Edit, Hapus).</li>
+                        <li>Mengelola data Administrator lain (Tambah, Edit, Hapus).</li>
+                        <li>Melakukan manipulasi data transaksi absensi & kegiatan mahasiswa jika terjadi kekeliruan.</li>
+                    </ul>
+                    <p><strong>Tabel Database Terkait:</strong></p>
+                    <ul>
+                        <li><code>tbl_mahasiswa</code> (UPDATE status_pendaftaran, UPDATE/DELETE data)</li>
+                        <li><code>tbl_admin</code> (INSERT/UPDATE/DELETE data admin)</li>
+                        <li><code>tbl_user</code> (INSERT akun mahasiswa baru/admin baru)</li>
+                    </ul>
+                `
+            },
+            'a-output': {
+                title: 'Rekap Global & Notifikasi Sistem',
+                badge: 'Output',
+                color: 'var(--color-admin)',
+                icon: 'fa-chart-pie',
+                html: `
+                    <p>Sistem menyajikan ringkasan data operasional absensi secara real-time pada panel dashboard administrator.</p>
+                    <p><strong>Informasi yang Diterima Admin:</strong></p>
+                    <ul>
+                        <li><strong>Statistik Beranda:</strong> Total mahasiswa magang aktif, total administrator, jumlah mahasiswa yang hadir hari ini, izin, sakit, alpa.</li>
+                        <li><strong>Notifikasi Pendaftaran:</strong> Alert jumlah pendaftaran baru (pending) yang memerlukan persetujuan.</li>
+                        <li><strong>Data Tables:</strong> Tampilan log master absensi seluruh mahasiswa dan data logbook kegiatan harian mahasiswa.</li>
+                    </ul>
+                `
+            },
+            'db-write': {
+                title: 'Query Mutasi Data (Write)',
+                badge: 'Input',
+                color: 'var(--color-db)',
+                icon: 'fa-database',
+                html: `
+                    <p>Sistem mengirimkan instruksi SQL untuk menyimpan, memperbarui, atau menghapus record data transaksional.</p>
+                    <p><strong>Operasi SQL (mysqli_query):</strong></p>
+                    <ul>
+                        <li><code>INSERT INTO</code>: Menambah record absensi baru, menambah pendaftar magang, menambah kegiatan harian, atau user baru.</li>
+                        <li><code>UPDATE</code>: Memperbaharui waktu pulang absen, status pendaftaran, data diri profil instansi, atau profil mahasiswa.</li>
+                        <li><code>DELETE FROM</code>: Menghapus record mahasiswa, data admin, record absensi, atau record kegiatan.</li>
+                    </ul>
+                `
+            },
+            'db-read': {
+                title: 'Data Retrieve SQL (Read)',
+                badge: 'Output',
+                color: 'var(--color-db)',
+                icon: 'fa-arrow-rotate-left',
+                html: `
+                    <p>Database MySQL mengembalikan baris data (dataset) hasil query untuk diolah dan ditampilkan pada web client.</p>
+                    <p><strong>Operasi SELECT:</strong></p>
+                    <ul>
+                        <li>Membaca data autentikasi login (pencocokan username & MD5 password).</li>
+                        <li>Membaca profil instansi (<code>tbl_site</code>) untuk header website & laporan PDF.</li>
+                        <li>Membaca log absensi dan log kegiatan harian untuk ditampilkan di tabel atau chart.</li>
+                        <li>Membaca jam pembatas absensi untuk validasi apakah mahasiswa terlambat atau tepat waktu.</li>
+                    </ul>
+                `
+            },
+            'pdf-write': {
+                title: 'Kirim Parameter & Request Laporan',
+                badge: 'Input',
+                color: 'var(--color-pdf)',
+                icon: 'fa-file-export',
+                html: `
+                    <p>Sistem memicu FPDF Engine dengan mengirimkan data mentah dan filter cetak yang diinginkan oleh user/admin.</p>
+                    <p><strong>Parameter Request Laporan (cetak_absensi.php / cetak_kegiatan.php):</strong></p>
+                    <ul>
+                        <li><code>id_mahasiswa</code>: Memfilter data cetakan milik satu mahasiswa tertentu.</li>
+                        <li><code>tanggal_awal</code> & <code>tanggal_akhir</code>: Filter rentang waktu laporan absensi/kegiatan.</li>
+                        <li>Data instansi dari <code>tbl_site</code> (Nama Instansi, Alamat, Website, Logo) untuk dijadikan kop surat laporan PDF.</li>
+                    </ul>
+                `
+            },
+            'pdf-read': {
+                title: 'Output Dokumen PDF Laporan',
+                badge: 'Output',
+                color: 'var(--color-pdf)',
+                icon: 'fa-file-pdf',
+                html: `
+                    <p>FPDF Engine mengolah parameter dan merender file dokumen PDF statis secara langsung untuk diunduh oleh user/admin.</p>
+                    <p><strong>Output Dokumen yang Dihasilkan:</strong></p>
+                    <ul>
+                        <li><strong>Daftar Hadir Mahasiswa Magang:</strong> Dokumen PDF berisi rekap absensi lengkap per periode lengkap dengan kolom tanda tangan Pembimbing Magang.</li>
+                        <li><strong>Laporan Kegiatan Mahasiswa Magang:</strong> Dokumen PDF berisi rekap logbook kegiatan harian mahasiswa magang yang mencakup tanggal, rincian kegiatan, dan durasi waktu kerja.</li>
+                    </ul>
+                `
+            }
+        };
+
+        const nodeDetails = {
+            'system': {
+                title: 'Sistem Absensi Magang Sapacode ID',
+                icon: 'fa-laptop-code',
+                color: 'var(--color-system)',
+                html: `
+                    <p>Merupakan proses inti dari sistem DFD ini. Dibangun menggunakan PHP Native (Core PHP) dengan integrasi Bootstrap, jQuery, dan MySQL Database.</p>
+                    <p><strong>Fungsi Utama:</strong></p>
+                    <ul>
+                        <li>Autentikasi pengguna & manajemen sesi (session-based login).</li>
+                        <li>Pencatatan presensi kedatangan/kepulangan mahasiswa magang berdasarkan jam server secara real-time.</li>
+                        <li>Penyediaan logbook kegiatan harian (kegiatan magang) untuk rekam jejak pekerjaan mahasiswa.</li>
+                        <li>Menghubungkan entitas eksternal (Aktor, DB MySQL, FPDF Engine) untuk memproses aliran data sistem.</li>
+                    </ul>
+                `
+            },
+            'guest': {
+                title: 'Aktor: Calon Mahasiswa (Guest)',
+                icon: 'fa-user-clock',
+                color: 'var(--color-guest)',
+                html: `
+                    <p>Pengguna umum yang mengakses halaman pendaftaran sistem absensi magang (<code>register.php</code>) untuk mengajukan permohonan magang di instansi Sapacode ID.</p>
+                    <p>Calon mahasiswa belum memiliki akses masuk (login) ke dalam dashboard absensi sampai pendaftaran mereka diverifikasi dan diterima oleh administrator.</p>
+                `
+            },
+            'mahasiswa': {
+                title: 'Aktor: Mahasiswa Magang',
+                icon: 'fa-user-graduate',
+                color: 'var(--color-mahasiswa)',
+                html: `
+                    <p>Mahasiswa magang aktif yang telah memiliki akun terdaftar dan disetujui oleh administrator.</p>
+                    <p><strong>Hak Akses Halaman:</strong></p>
+                    <ul>
+                        <li>Melakukan absensi kehadiran datang/pulang (<code>absen.php</code>).</li>
+                        <li>Melihat riwayat absensi pribadi (<code>riwayat.php</code>).</li>
+                        <li>Mencatat logbook kegiatan harian (<code>kegiatan.php</code>).</li>
+                        <li>Mengubah informasi pribadi & mengganti password akun (<code>profil.php</code>).</li>
+                        <li>Mengunduh rekapitulasi data absensi dan kegiatan miliknya dalam format PDF.</li>
+                    </ul>
+                `
+            },
+            'admin': {
+                title: 'Aktor: Administrator',
+                icon: 'fa-user-shield',
+                color: 'var(--color-admin)',
+                html: `
+                    <p>Pengelola penuh sistem absensi magang. Memiliki hak akses khusus untuk memantau kehadiran dan mengelola data master sistem.</p>
+                    <p><strong>Hak Akses Admin:</strong></p>
+                    <ul>
+                        <li>Menyetujui (Terima) atau Menolak pendaftaran calon mahasiswa magang baru.</li>
+                        <li>Mengelola data master mahasiswa aktif (Tambah, Edit, Hapus) dan akun akses mereka.</li>
+                        <li>Mengelola data admin lainnya.</li>
+                        <li>Memantau dan merekap absensi & kegiatan harian semua mahasiswa magang.</li>
+                        <li>Mengubah pengaturan instansi (KOP Laporan, nama pembimbing, website, logo) dan jam batas absensi.</li>
+                    </ul>
+                `
+            },
+            'db': {
+                title: 'Entitas: Database MySQL',
+                icon: 'fa-database',
+                color: 'var(--color-db)',
+                html: `
+                    <p>Merupakan sistem manajemen database relasional (RDBMS) lokal MySQL yang digunakan untuk menyimpan seluruh data terstruktur sistem absensi.</p>
+                    <p>Sistem terhubung menggunakan ekstensi <code>mysqli</code> PHP via file konfigurasi database <code>config/database.php</code>.</p>
+                    <p><strong>Tabel Utama:</strong> <code>tbl_user</code>, <code>tbl_mahasiswa</code>, <code>tbl_admin</code>, <code>tbl_absensi</code>, <code>tbl_kegiatan</code>, <code>tbl_alasan</code>, <code>tbl_site</code>, dan <code>tbl_setting_absensi</code>.</p>
+                `
+            },
+            'pdf': {
+                title: 'Entitas: FPDF Engine (PDF Generator)',
+                icon: 'fa-file-pdf',
+                color: 'var(--color-pdf)',
+                html: `
+                    <p>Library PHP eksternal (FPDF) yang diintegrasikan secara lokal di folder <code>source/plugin/fpdf/</code> untuk memproses rendering dokumen dinamis.</p>
+                    <p>Menerima data terstruktur dari sistem PHP dan mengubahnya menjadi format biner file PDF yang siap dicetak oleh browser client untuk kebutuhan laporan pertanggungjawaban magang.</p>
+                `
+            }
+        };
+
+        // DOM Elements
+        const flowGroups = document.querySelectorAll('.flow-group');
+        const flowLabels = document.querySelectorAll('.flow-label');
+        const nodes = document.querySelectorAll('.node');
+        const infoCard = document.getElementById('info-card');
+        const searchInput = document.getElementById('search-input');
+        const btnReset = document.getElementById('btn-reset');
+        const btnExport = document.getElementById('btn-export');
+        const exportModal = document.getElementById('export-modal');
+        const modalClose = document.getElementById('modal-close');
+        const svgSourceText = document.getElementById('svg-source-text');
+        const btnCopyCode = document.getElementById('btn-copy-code');
+        const svgElement = document.getElementById('svg-element');
+
+        // Helper to reset highlighting
+        function resetHighlight() {
+            flowGroups.forEach(g => g.classList.remove('dimmed'));
+            flowLabels.forEach(l => l.classList.remove('dimmed'));
+            nodes.forEach(n => n.classList.remove('dimmed'));
+            
+            // Remove highlighted paths
+            document.querySelectorAll('.flow-path').forEach(p => p.classList.remove('highlighted-path'));
+            document.querySelectorAll('.flow-glow').forEach(g => g.style.opacity = '0');
+        }
+
+        // Highlight paths related to a node
+        function highlightNodeFlows(nodeType) {
+            resetHighlight();
+            
+            // Dim nodes except current and system
+            nodes.forEach(n => {
+                const type = n.getAttribute('data-node');
+                if (type !== nodeType && type !== 'system') {
+                    n.classList.add('dimmed');
+                }
+            });
+
+            // Find flows associated with this node
+            const flows = {
+                'guest': ['g-pendaftaran', 'g-status'],
+                'mahasiswa': ['m-input', 'm-presensi', 'm-output'],
+                'admin': ['a-input', 'a-kelola', 'a-output'],
+                'db': ['db-write', 'db-read'],
+                'pdf': ['pdf-write', 'pdf-read'],
+                'system': [] // Highlight all if system is hovered
+            };
+
+            const activeFlows = flows[nodeType] || [];
+
+            if (nodeType === 'system') {
+                // If system hovered, keep all active
+                return;
+            }
+
+            // Dim unrelated flows and labels
+            flowGroups.forEach(g => {
+                const flowName = g.getAttribute('data-flow');
+                if (!activeFlows.includes(flowName)) {
+                    g.classList.add('dimmed');
+                } else {
+                    g.querySelector('.flow-glow').style.opacity = '0.6';
+                    g.querySelector('.flow-path').classList.add('highlighted-path');
+                }
+            });
+
+            flowLabels.forEach(l => {
+                const flowName = l.getAttribute('data-flow-trigger');
+                if (!activeFlows.includes(flowName)) {
+                    l.classList.add('dimmed');
+                }
+            });
+        }
+
+        // Highlight a single flow path
+        function highlightSingleFlow(flowId) {
+            resetHighlight();
+
+            // Determine which nodes are active for this flow
+            let activeNodes = ['system'];
+            if (flowId.startsWith('g-')) activeNodes.push('guest');
+            else if (flowId.startsWith('m-')) activeNodes.push('mahasiswa');
+            else if (flowId.startsWith('a-')) activeNodes.push('admin');
+            else if (flowId.startsWith('db-')) activeNodes.push('db');
+            else if (flowId.startsWith('pdf-')) activeNodes.push('pdf');
+
+            // Dim unrelated nodes
+            nodes.forEach(n => {
+                if (!activeNodes.includes(n.getAttribute('data-node'))) {
+                    n.classList.add('dimmed');
+                }
+            });
+
+            // Highlight path
+            flowGroups.forEach(g => {
+                const fName = g.getAttribute('data-flow');
+                if (fName !== flowId) {
+                    g.classList.add('dimmed');
+                } else {
+                    g.querySelector('.flow-glow').style.opacity = '0.9';
+                    g.querySelector('.flow-path').classList.add('highlighted-path');
+                    // Increase speed of flow animation temporarily
+                    g.querySelector('.flow-dash').style.animationDuration = '10s';
+                }
+            });
+
+            // Highlight label
+            flowLabels.forEach(l => {
+                if (l.getAttribute('data-flow-trigger') !== flowId) {
+                    l.classList.add('dimmed');
+                }
+            });
+        }
+
+        // Display flow details in sidebar
+        function showFlowDetails(flowId) {
+            const data = flowDetails[flowId];
+            if (!data) return;
+
+            highlightSingleFlow(flowId);
+
+            infoCard.style.borderColor = data.color;
+            infoCard.innerHTML = `
+                <div class="info-card-header" style="color: ${data.color}">
+                    <i class="fa-solid ${data.icon}"></i>
+                    <span class="info-card-title">${data.title}</span>
+                </div>
+                <div class="badge-flow ${data.badge === 'Input' ? 'badge-in' : 'badge-out'}">${data.badge}</div>
+                <div class="info-body">
+                    ${data.html}
+                </div>
+            `;
+        }
+
+        // Display node details in sidebar
+        function showNodeDetails(nodeType) {
+            const data = nodeDetails[nodeType];
+            if (!data) return;
+
+            highlightNodeFlows(nodeType);
+
+            infoCard.style.borderColor = data.color;
+            infoCard.innerHTML = `
+                <div class="info-card-header" style="color: ${data.color}">
+                    <i class="fa-solid ${data.icon}"></i>
+                    <span class="info-card-title">${data.title}</span>
+                </div>
+                <div class="info-body">
+                    ${data.html}
+                </div>
+            `;
+        }
+
+        // Reset info card to default guide
+        function resetInfoCard() {
+            resetHighlight();
+            infoCard.style.borderColor = 'rgba(255, 255, 255, 0.05)';
+            infoCard.innerHTML = `
+                <div class="info-card-header" style="color: var(--color-system)">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span class="info-card-title">Petunjuk Interaksi</span>
+                </div>
+                <div class="info-body">
+                    <p>Diagram ini menampilkan data flow tingkat 0 (Diagram Konteks) dari sistem Anda.</p>
+                    <p><strong>Cara Menggunakan:</strong></p>
+                    <ul>
+                        <li>Arahkan kursor (hover) ke <strong>Entitas Eksternal</strong> untuk menyaring dan fokus pada aliran data entitas tersebut.</li>
+                        <li>Klik pada <strong>Label Aliran Data</strong> atau garis panah untuk melihat spesifikasi detail, parameter, dan tabel database yang terpengaruh.</li>
+                        <li>Gunakan fitur <strong>Pencarian</strong> di atas untuk memfilter data tertentu dengan cepat.</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        // Event Listeners for Nodes
+        nodes.forEach(node => {
+            node.addEventListener('mouseenter', () => {
+                const nodeType = node.getAttribute('data-node');
+                highlightNodeFlows(nodeType);
+            });
+            node.addEventListener('mouseleave', () => {
+                // Do not reset immediately if something is selected, but for now we reset
+                resetHighlight();
+            });
+            node.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const nodeType = node.getAttribute('data-node');
+                showNodeDetails(nodeType);
+            });
+        });
+
+        // Event Listeners for Flow Groups (SVG Paths)
+        flowGroups.forEach(g => {
+            const flowName = g.getAttribute('data-flow');
+            g.addEventListener('mouseenter', () => {
+                highlightSingleFlow(flowName);
+            });
+            g.addEventListener('mouseleave', () => {
+                resetHighlight();
+                // Restore animation speed
+                g.querySelector('.flow-dash').style.animationDuration = '30s';
+            });
+            g.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showFlowDetails(flowName);
+            });
+        });
+
+        // Event Listeners for HTML Labels
+        flowLabels.forEach(label => {
+            const flowName = label.getAttribute('data-flow-trigger');
+            label.addEventListener('mouseenter', () => {
+                highlightSingleFlow(flowName);
+            });
+            label.addEventListener('mouseleave', () => {
+                resetHighlight();
+            });
+            label.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showFlowDetails(flowName);
+            });
+        });
+
+        // Search Input Filter
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (query === '') {
+                resetHighlight();
+                return;
+            }
+
+            resetHighlight();
+
+            let matches = [];
+            // Search in flowDetails values
+            for (const [key, details] of Object.entries(flowDetails)) {
+                if (details.title.toLowerCase().includes(query) || details.html.toLowerCase().includes(query)) {
+                    matches.push(key);
+                }
+            }
+
+            if (matches.length > 0) {
+                // Dim everything
+                nodes.forEach(n => n.classList.add('dimmed'));
+                flowLabels.forEach(l => l.classList.add('dimmed'));
+                flowGroups.forEach(g => g.classList.add('dimmed'));
+
+                // Highlight matches and their endpoints
+                let activeNodes = ['system'];
+                matches.forEach(flowId => {
+                    if (flowId.startsWith('g-')) activeNodes.push('guest');
+                    if (flowId.startsWith('m-')) activeNodes.push('mahasiswa');
+                    if (flowId.startsWith('a-')) activeNodes.push('admin');
+                    if (flowId.startsWith('db-')) activeNodes.push('db');
+                    if (flowId.startsWith('pdf-')) activeNodes.push('pdf');
+
+                    // Highlight path
+                    const g = document.getElementById(`flow-${flowId}`);
+                    if (g) {
+                        g.classList.remove('dimmed');
+                        g.querySelector('.flow-glow').style.opacity = '0.7';
+                        g.querySelector('.flow-path').classList.add('highlighted-path');
+                    }
+
+                    // Highlight label
+                    flowLabels.forEach(l => {
+                        if (l.getAttribute('data-flow-trigger') === flowId) {
+                            l.classList.remove('dimmed');
+                        }
+                    });
+                });
+
+                // Highlight active nodes
+                nodes.forEach(n => {
+                    if (activeNodes.includes(n.getAttribute('data-node'))) {
+                        n.classList.remove('dimmed');
+                    }
+                });
+            } else {
+                // No matches, dim everything
+                nodes.forEach(n => n.classList.add('dimmed'));
+                flowLabels.forEach(l => l.classList.add('dimmed'));
+                flowGroups.forEach(g => g.classList.add('dimmed'));
+            }
+        });
+
+        // Reset Button
+        btnReset.addEventListener('click', () => {
+            searchInput.value = '';
+            resetInfoCard();
+        });
+
+        // Click outside diagram resets highlights
+        document.querySelector('.diagram-container').addEventListener('click', () => {
+            resetInfoCard();
+        });
+
+        // Export SVG
+        btnExport.addEventListener('click', () => {
+            // Get SVG markup
+            let svgClone = svgElement.cloneNode(true);
+            
+            // To make the SVG standalone, we should embed the styled shapes directly inside it!
+            // Let's create an inline style block inside the SVG clone
+            const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+            style.textContent = `
+                .flow-path { fill: none; stroke-width: 2px; }
+                .flow-dash { fill: none; stroke-width: 2px; stroke-dasharray: 6 6; }
+                text { font-family: 'Plus Jakarta Sans', sans-serif; fill: #f3f4f6; }
+                .system-box { fill: #1e1b4b; stroke: #6366f1; stroke-width: 3px; }
+                .node-box { fill: #0f172a; stroke-width: 2.5px; }
+                .node-title { font-weight: bold; font-size: 12px; }
+                .node-subtitle { font-size: 9px; fill: #9ca3af; }
+            `;
+            svgClone.insertBefore(style, svgClone.firstChild);
+
+            // We need to inject the visually represented circles/rects of the HTML nodes directly into the SVG
+            // so that when they export it, it is a COMPLETE graphic, not just lines!
+            
+            // Let's add nodes into the SVG clone
+            // System Box
+            let sysGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            sysGroup.innerHTML = `
+                <rect x="400" y="280" width="250" height="120" rx="18" class="system-box" />
+                <text x="525" y="335" text-anchor="middle" class="node-title" font-size="14px">Sistem Absensi Magang</text>
+                <text x="525" y="355" text-anchor="middle" class="node-subtitle" font-size="10px">Platform Sapacode ID (Core PHP)</text>
+            `;
+            svgClone.appendChild(sysGroup);
+
+            // Other nodes
+            const nodesToExport = [
+                { cx: 150, cy: 130, r: 65, stroke: '#f59e0b', fill: '#271c0c', title: 'Calon Mahasiswa', sub: '(Guest / Pendaftar)' },
+                { cx: 110, cy: 350, r: 65, stroke: '#10b981', fill: '#0a271d', title: 'Mahasiswa Magang', sub: '(User Terdaftar)' },
+                { cx: 150, cy: 570, r: 65, stroke: '#ef4444', fill: '#2a1215', title: 'Administrator', sub: '(Pengelola/Admin)' },
+                { cx: 520, cy: 580, r: 65, stroke: '#06b6d4', fill: '#0c272d', title: 'Database MySQL', sub: '(Penyimpanan Relasional)' },
+                { cx: 910, cy: 340, r: 65, stroke: '#ec4899', fill: '#2b101e', title: 'FPDF Engine', sub: '(Laporan Eksternal)' }
+            ];
+
+            nodesToExport.forEach(n => {
+                let nodeG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                nodeG.innerHTML = `
+                    <circle cx="${n.cx}" cy="${n.cy}" r="${n.r}" class="node-box" stroke="${n.stroke}" fill="${n.fill}" />
+                    <text x="${n.cx}" y="${n.cy - 5}" text-anchor="middle" class="node-title" fill="${n.stroke}" font-size="11px">${n.title}</text>
+                    <text x="${n.cx}" y="${n.cy + 15}" text-anchor="middle" class="node-subtitle" fill="#9ca3af" font-size="9px">${n.sub}</text>
+                `;
+                svgClone.appendChild(nodeG);
+            });
+
+            // Add Text Labels overlay
+            const labelTexts = [
+                { x: 310, y: 150, text: 'Data Pendaftaran', color: '#f59e0b' },
+                { x: 310, y: 220, text: 'Status Pendaftaran', color: '#f59e0b' },
+                { x: 260, y: 275, text: 'Data Login & Profil', color: '#10b981' },
+                { x: 265, y: 315, text: 'Presensi & Logbook', color: '#10b981' },
+                { x: 260, y: 395, text: 'Dashboard & Riwayat', color: '#10b981' },
+                { x: 300, y: 460, text: 'Kredensial & Setting', color: '#ef4444' },
+                { x: 315, y: 505, text: 'Persetujuan & Kelola', color: '#ef4444' },
+                { x: 300, y: 555, text: 'Rekap & Notifikasi', color: '#ef4444' },
+                { x: 410, y: 465, text: 'Query Mutasi (DML)', color: '#06b6d4' },
+                { x: 610, y: 465, text: 'Retrieve (SELECT)', color: '#06b6d4' },
+                { x: 740, y: 285, text: 'Request & Param Cetak', color: '#ec4899' },
+                { x: 745, y: 385, text: 'Dokumen PDF Laporan', color: '#ec4899' }
+            ];
+
+            labelTexts.forEach(l => {
+                let textG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                textG.innerHTML = `
+                    <rect x="${l.x - 65}" y="${l.y - 12}" width="130" height="18" rx="9" fill="#0f172a" stroke="${l.color}" stroke-width="0.8" opacity="0.9" />
+                    <text x="${l.x}" y="${l.y}" text-anchor="middle" font-size="9px" font-weight="bold" fill="${l.color}">${l.text}</text>
+                `;
+                svgClone.appendChild(textG);
+            });
+
+            // Serialize SVG code
+            const serializer = new XMLSerializer();
+            let source = serializer.serializeToString(svgClone);
+
+            // Add XML declaration if not present
+            if(!source.startsWith('<?xml')){
+                source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
+            }
+
+            // Display in modal
+            svgSourceText.value = source;
+            exportModal.style.display = 'flex';
+        });
+
+        // Close Modal
+        modalClose.addEventListener('click', () => {
+            exportModal.style.display = 'none';
+        });
+
+        // Click outside modal content closes it
+        exportModal.addEventListener('click', (e) => {
+            if (e.target === exportModal) {
+                exportModal.style.display = 'none';
+            }
+        });
+
+        // Copy SVG source code
+        btnCopyCode.addEventListener('click', () => {
+            svgSourceText.select();
+            document.execCommand('copy');
+            btnCopyCode.innerHTML = '<i class="fa-solid fa-check"></i> Berhasil Disalin!';
+            btnCopyCode.style.background = '#10b981';
+            
+            setTimeout(() => {
+                btnCopyCode.innerHTML = '<i class="fa-solid fa-copy"></i> Salin Kode SVG';
+                btnCopyCode.style.background = 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

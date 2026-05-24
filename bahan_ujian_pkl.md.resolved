@@ -1,0 +1,450 @@
+# 📚 Bahan Ujian PKL — Sistem Absensi & Kegiatan Harian Mahasiswa Magang
+
+---
+
+## 1. GAMBARAN UMUM PROJECT
+
+### Apa project ini?
+**Sistem Absensi & Kegiatan Harian Mahasiswa Magang** — Aplikasi web untuk mencatat kehadiran dan aktivitas harian mahasiswa PKL/magang secara digital di **Sapacode ID**.
+
+### Teknologi yang Digunakan
+| Komponen | Teknologi |
+|---|---|
+| **Bahasa Pemrograman** | PHP Native (tanpa framework) |
+| **Database** | MySQL 8.0 |
+| **Frontend** | HTML, CSS, JavaScript, Bootstrap 3 |
+| **Library JS** | jQuery, Chart.js, DataTables |
+| **Web Server** | Apache (via Laragon) |
+| **Versi PHP** | PHP 8.3 |
+
+### Mengapa PHP Native?
+> Jawaban ujian: *"Saya menggunakan PHP native agar lebih memahami fundamental pemrograman web tanpa bergantung pada framework. Ini membantu saya memahami konsep dasar seperti routing, session management, dan interaksi database secara langsung."*
+
+---
+
+## 2. ARSITEKTUR & STRUKTUR PROJECT
+
+### Struktur Folder
+```
+absensimagang/
+├── config/              → Konfigurasi (database, function helper)
+│   ├── database.php     → Koneksi ke MySQL
+│   └── function.php     → Fungsi-fungsi helper
+├── apps/                → Modul-modul aplikasi
+│   ├── beranda/         → Halaman dashboard
+│   ├── admin/           → CRUD data administrator
+│   ├── mahasiswa/       → CRUD data mahasiswa + pendaftaran
+│   ├── data_absensi/    → Kelola data absensi
+│   ├── data_kegiatan/   → Kelola data kegiatan
+│   ├── pengguna/        → Absensi, profil, kegiatan mahasiswa
+│   ├── pengaturan/      → Setting instansi & waktu absensi
+│   └── cetak/           → Cetak laporan PDF
+├── template/            → Template Bootstrap (CSS, JS, fonts)
+├── source/              → Asset gambar, font, plugin
+├── database/            → File SQL untuk import database
+├── index.php            → Router utama + layout (navbar, sidebar)
+├── login.php            → Halaman login
+├── register.php         → Halaman pendaftaran mahasiswa
+├── logout.php           → Proses logout
+└── app.css              → CSS custom halaman login
+```
+
+### Pola Arsitektur
+Aplikasi menggunakan pola **Single Entry Point** melalui `index.php`. Semua halaman di-load melalui parameter `?page=` yang kemudian di-include sesuai routing.
+
+```
+User → login.php → index.php?page=beranda → apps/beranda/index.php
+                  → index.php?page=mahasiswa → apps/mahasiswa/index.php
+                  → index.php?page=absen → apps/pengguna/absen.php
+                  → dst...
+```
+
+---
+
+## 3. DATABASE — 8 TABEL
+
+### ERD (Entity Relationship)
+```mermaid
+erDiagram
+    tbl_user ||--o| tbl_admin : "kode_pengguna = kode_admin"
+    tbl_user ||--o| tbl_mahasiswa : "kode_pengguna = kode_mahasiswa"
+    tbl_mahasiswa ||--o{ tbl_absensi : "id_mahasiswa"
+    tbl_mahasiswa ||--o{ tbl_alasan : "id_mahasiswa"
+    tbl_mahasiswa ||--o{ tbl_kegiatan : "id_mahasiswa"
+    tbl_absensi }o--|| tbl_setting_absensi : "waktu referensi"
+
+    tbl_user {
+        int id_user PK
+        varchar kode_pengguna UK
+        varchar username
+        varchar password
+        varchar level
+    }
+    tbl_admin {
+        int id_admin PK
+        varchar kode_admin FK
+        varchar nama
+        varchar nip
+        varchar email
+    }
+    tbl_mahasiswa {
+        int id_mahasiswa PK
+        varchar kode_mahasiswa FK
+        varchar nama
+        varchar universitas
+        varchar jurusan
+        varchar nim
+        date mulai_magang
+        date akhir_magang
+        varchar alamat
+        varchar no_telp
+        varchar foto
+        varchar email
+        varchar status_pendaftaran
+    }
+    tbl_absensi {
+        int id_absensi PK
+        int id_mahasiswa FK
+        int status
+        time waktu
+        date tanggal
+    }
+    tbl_alasan {
+        int id_alasan PK
+        int id_mahasiswa FK
+        varchar alasan
+        date tanggal
+    }
+    tbl_kegiatan {
+        int id_kegiatan PK
+        int id_mahasiswa FK
+        varchar kegiatan
+        time waktu_awal
+        time waktu_akhir
+        date tanggal
+    }
+    tbl_setting_absensi {
+        int id_waktu
+        time mulai_absen
+        time akhir_absen
+    }
+    tbl_site {
+        int id_site
+        varchar nama_instansi
+        varchar pimpinan
+        varchar pembimbing
+        varchar logo
+    }
+```
+
+### Penjelasan Relasi
+| Relasi | Penjelasan |
+|---|---|
+| `tbl_user` → `tbl_admin` | 1 user bisa jadi 1 admin (via `kode_pengguna`) |
+| `tbl_user` → `tbl_mahasiswa` | 1 user bisa jadi 1 mahasiswa (via `kode_pengguna`) |
+| `tbl_mahasiswa` → `tbl_absensi` | 1 mahasiswa punya banyak data absensi (ON DELETE CASCADE) |
+| `tbl_mahasiswa` → `tbl_kegiatan` | 1 mahasiswa punya banyak data kegiatan (ON DELETE CASCADE) |
+| `tbl_mahasiswa` → `tbl_alasan` | 1 mahasiswa punya banyak alasan izin (ON DELETE CASCADE) |
+
+### Status Absensi
+| Kode | Status |
+|---|---|
+| `1` | Hadir |
+| `2` | Izin |
+| `3` | Tidak Hadir |
+| `NULL` | Belum Absensi |
+
+---
+
+## 4. FITUR-FITUR APLIKASI
+
+### A. Sistem Login (2 Role)
+- **Admin**: Mengelola semua data (mahasiswa, absensi, kegiatan, pengaturan)
+- **Mahasiswa**: Melakukan absensi, mencatat kegiatan, lihat profil
+
+**Alur Login:**
+1. User input username & password
+2. Password di-hash dengan MD5
+3. Cek di `tbl_user` JOIN `tbl_admin` → jika cocok = Admin
+4. Cek di `tbl_user` JOIN `tbl_mahasiswa` → jika cocok = Mahasiswa
+5. Set session → redirect ke `index.php?page=beranda`
+
+### B. Registrasi Mahasiswa (Self-Registration)
+1. Mahasiswa isi form pendaftaran + upload foto
+2. Data disimpan dengan `status_pendaftaran = 'pending'`
+3. Admin melihat daftar mahasiswa pending
+4. Admin bisa **Terima** atau **Tolak**
+5. Jika diterima → Admin set username & password untuk mahasiswa
+
+### C. Absensi Mahasiswa
+- Mahasiswa klik "Lakukan Absensi" → pilih status (Hadir/Izin/Tidak Hadir)
+- Jika izin → wajib isi alasan
+- Waktu absensi dibatasi oleh `tbl_setting_absensi` (misal 08:00 - 15:00)
+- Tidak bisa absen di hari Sabtu & Minggu
+- Hanya bisa absen 1x per hari
+- Hanya bisa absen selama periode magang aktif
+
+### D. Kegiatan Harian
+- Mahasiswa mencatat kegiatan harian (nama kegiatan, waktu mulai, waktu selesai)
+- Bisa input beberapa kegiatan per hari
+- Admin bisa melihat semua kegiatan mahasiswa
+
+### E. Cetak Laporan
+- Admin bisa cetak laporan absensi per mahasiswa
+- Admin bisa cetak laporan kegiatan per mahasiswa
+- Format cetak untuk print/PDF
+
+### F. Dashboard
+- **Admin**: Statistik total mahasiswa, total absensi, total kegiatan, total admin
+- **Mahasiswa**: Quick-action (absensi, riwayat, catat kegiatan)
+
+### G. Pengaturan
+- Admin bisa ubah data instansi (nama, pimpinan, alamat, logo)
+- Admin bisa set waktu mulai & akhir absensi
+
+---
+
+## 5. ALUR KERJA SISTEM (FLOWCHART)
+
+### Flowchart Login
+```mermaid
+flowchart TD
+    A([Mulai]) --> B[/Input Username & Password/]
+    B --> C[Proses Verifikasi Data Login]
+    C --> D{Username & Password Valid?}
+    D -->|Tidak| E[Tampilkan Pesan Error]
+    E --> B
+    D -->|Ya| F{Cek Role Pengguna}
+    F -->|Admin| G[Masuk ke Dashboard Admin]
+    F -->|Mahasiswa| H{Status Pendaftaran Diterima?}
+    H -->|Tidak| I[Tampilkan Pesan Ditolak/Pending]
+    I --> A
+    H -->|Ya| J[Masuk ke Dashboard Mahasiswa]
+    G --> K([Selesai])
+    J --> K
+```
+
+### Flowchart Pendaftaran Mahasiswa
+```mermaid
+flowchart TD
+    A([Mulai]) --> B[Buka Halaman Pendaftaran]
+    B --> C[/Isi Form Data Diri/]
+    C --> D[/Upload Foto - Opsional/]
+    D --> E{Data Lengkap & Valid?}
+    E -->|Tidak| F[Tampilkan Pesan Error]
+    F --> C
+    E -->|Ya| G[Simpan Data Pendaftaran]
+    G --> H[Status: Menunggu Persetujuan]
+    H --> I[Admin Mereview Pendaftaran]
+    I --> J{Keputusan Admin}
+    J -->|Terima| K[Admin Membuat Akun Login]
+    K --> L[Mahasiswa Dapat Login]
+    L --> M([Selesai])
+    J -->|Tolak| N[Pendaftaran Ditolak]
+    N --> M
+```
+
+### Flowchart Absensi Mahasiswa
+```mermaid
+flowchart TD
+    A([Mulai]) --> B[Mahasiswa Membuka Halaman Absensi]
+    B --> C{Hari Kerja Senin - Jumat?}
+    C -->|Tidak| D[Tampilkan Info Hari Libur]
+    D --> M([Selesai])
+    C -->|Ya| E{Masih Dalam Periode Magang?}
+    E -->|Tidak| F[Tampilkan Info Periode Selesai]
+    F --> M
+    E -->|Ya| G{Sudah Absen Hari Ini?}
+    G -->|Sudah| H[Tampilkan Info Sudah Absen]
+    H --> M
+    G -->|Belum| I{Dalam Rentang Waktu Absensi?}
+    I -->|Tidak| J[Tampilkan Info Diluar Jam Absensi]
+    J --> M
+    I -->|Ya| K[/Pilih Status: Hadir / Izin / Tidak Hadir/]
+    K --> L{Status Izin?}
+    L -->|Ya| N[/Input Alasan Izin/]
+    N --> O[Simpan Data Absensi & Alasan]
+    O --> P[Tampilkan Notifikasi Berhasil]
+    P --> M
+    L -->|Tidak| Q[Simpan Data Absensi]
+    Q --> P
+```
+
+### Flowchart Kelola Kegiatan Harian
+```mermaid
+flowchart TD
+    A([Mulai]) --> B[Mahasiswa Membuka Halaman Kegiatan]
+    B --> C{Pilih Aksi}
+    C -->|Tambah| D[/Input Nama Kegiatan, Waktu Mulai, Waktu Selesai/]
+    D --> E{Data Valid?}
+    E -->|Tidak| F[Tampilkan Pesan Error]
+    F --> D
+    E -->|Ya| G[Simpan Data Kegiatan]
+    G --> H[Tampilkan Notifikasi Berhasil]
+    H --> I([Selesai])
+    C -->|Lihat| J[Tampilkan Daftar Kegiatan]
+    J --> I
+    C -->|Hapus| K[Konfirmasi Penghapusan]
+    K --> L{Konfirmasi?}
+    L -->|Ya| N[Hapus Data Kegiatan]
+    N --> H
+    L -->|Tidak| I
+```
+
+### Flowchart Cetak Laporan (Admin)
+```mermaid
+flowchart TD
+    A([Mulai]) --> B[Admin Memilih Menu Cetak Laporan]
+    B --> C{Pilih Jenis Laporan}
+    C -->|Laporan Absensi| D[/Pilih Mahasiswa/]
+    C -->|Laporan Kegiatan| E[/Pilih Mahasiswa/]
+    D --> F[Ambil Data Absensi Mahasiswa]
+    E --> G[Ambil Data Kegiatan Mahasiswa]
+    F --> H[Generate Laporan Format Cetak]
+    G --> H
+    H --> I[Tampilkan Preview Laporan]
+    I --> J[/Klik Tombol Print/]
+    J --> K[Cetak Laporan]
+    K --> L([Selesai])
+```
+
+---
+
+## 6. PENJELASAN KODE PENTING
+
+### Koneksi Database (`config/database.php`)
+```php
+$kon = mysqli_connect($host, $user, $password, $db);
+```
+> Menggunakan `mysqli_connect()` untuk menghubungkan PHP ke MySQL. Variabel `$kon` digunakan di seluruh aplikasi untuk query database.
+
+### Session Management
+```php
+session_start();  // Memulai session di setiap halaman
+$_SESSION["level"] = "Admin";  // Menyimpan role user
+$_SESSION["id_pengguna"] = $row["id_user"];  // Menyimpan ID user
+```
+> Session digunakan untuk mempertahankan status login user antar halaman. Data session disimpan di server.
+
+### Routing (`index.php`)
+```php
+switch ($page) {
+    case 'beranda': include "apps/beranda/index.php"; break;
+    case 'mahasiswa': include "apps/mahasiswa/index.php"; break;
+    // ...
+}
+```
+> Menggunakan `switch-case` untuk routing. Parameter `?page=` menentukan halaman mana yang di-load via `include`.
+
+### Validasi Waktu Absensi
+```php
+$waktu_sekarang = $setting["waktu_sekarang"];
+if ($waktu_sekarang >= $mulai_absen && $waktu_sekarang <= $akhir_absen) {
+    // Boleh absen
+}
+```
+> Absensi hanya bisa dilakukan dalam rentang waktu yang diset admin di `tbl_setting_absensi`.
+
+### Fungsi Helper (`config/function.php`)
+```php
+function MendapatkanBulan($bulan)   // Konversi angka bulan → nama bulan Indonesia
+function MendapatkanHari($hari)     // Konversi nama hari English → Indonesia
+function AbsensiOtomatis()          // Query absensi hari ini dengan LEFT JOIN
+function StatusAbsensi($status)     // Konversi kode status → label text
+function DataKegiatan()             // Query semua data kegiatan
+```
+
+---
+
+## 7. PERTANYAAN YANG MUNGKIN DITANYAKAN
+
+### 🔵 Pertanyaan Umum
+
+**Q1: Jelaskan project yang Anda buat!**
+> *"Project saya adalah Sistem Absensi & Kegiatan Harian Mahasiswa Magang berbasis web. Aplikasi ini digunakan untuk mengelola absensi kehadiran dan mencatat kegiatan harian mahasiswa PKL secara digital. Dibuat menggunakan PHP native dengan database MySQL, dan tampilan menggunakan Bootstrap. Sistem memiliki 2 role yaitu Admin dan Mahasiswa."*
+
+**Q2: Mengapa Anda membuat project ini? Apa masalah yang diselesaikan?**
+> *"Sebelumnya pencatatan absensi dilakukan secara manual menggunakan buku, yang rawan rusak, hilang, dan sulit direkap. Dengan sistem ini, absensi menjadi lebih efisien, data tersimpan aman di database, dan admin bisa mencetak laporan kapan saja."*
+
+**Q3: Apa saja fitur utama aplikasi ini?**
+> *"Fitur utamanya: (1) Login dengan 2 role, (2) Registrasi mandiri mahasiswa dengan approval admin, (3) Absensi online dengan validasi waktu dan hari, (4) Pencatatan kegiatan harian, (5) Dashboard statistik, (6) Cetak laporan, (7) Pengaturan waktu absensi dan data instansi."*
+
+**Q4: Berapa tabel yang digunakan dan jelaskan relasinya!**
+> *"Ada 8 tabel. Tabel utama adalah tbl_user untuk login, tbl_mahasiswa untuk data mahasiswa, dan tbl_admin untuk data admin. tbl_user berelasi one-to-one dengan tbl_admin dan tbl_mahasiswa melalui kode_pengguna. tbl_mahasiswa berelasi one-to-many dengan tbl_absensi, tbl_kegiatan, dan tbl_alasan melalui id_mahasiswa, dengan ON DELETE CASCADE."*
+
+---
+
+### 🟢 Pertanyaan Teknis
+
+**Q5: Bagaimana sistem login bekerja?**
+> *"User menginput username dan password. Password di-hash menggunakan MD5, lalu dicocokkan dengan data di tbl_user. Sistem mengecek apakah user adalah Admin atau Mahasiswa melalui JOIN ke tbl_admin dan tbl_mahasiswa. Jika cocok, data disimpan di session dan user di-redirect ke dashboard."*
+
+**Q6: Bagaimana cara mengamankan halaman agar hanya bisa diakses role tertentu?**
+> *"Di awal setiap file modul, ada pengecekan session level. Misalnya untuk halaman admin: `if ($_SESSION['level'] != 'Admin') { echo 'Tidak Memiliki Hak Akses'; exit; }`. Jika level tidak sesuai, halaman tidak akan ditampilkan."*
+
+**Q7: Bagaimana validasi absensi agar tidak bisa absen 2x sehari?**
+> *"Sebelum menampilkan tombol absensi, sistem mengecek apakah sudah ada data di tbl_absensi untuk id_mahasiswa dan tanggal hari ini. Query: `SELECT COUNT(*) FROM tbl_absensi WHERE tanggal = CURDATE() AND id_mahasiswa = ?`. Jika sudah ada, tombol di-disable."*
+
+**Q8: Apa itu session dan mengapa digunakan?**
+> *"Session adalah mekanisme penyimpanan data user di sisi server. Digunakan karena HTTP bersifat stateless (tidak menyimpan state). Dengan session, kita bisa menyimpan informasi login seperti id_pengguna, level, dan nama agar user tidak perlu login ulang setiap berpindah halaman."*
+
+**Q9: Jelaskan alur pendaftaran mahasiswa!**
+> *"Mahasiswa mengisi form di register.php, sistem generate kode unik (M001, M002, dst), data disimpan dengan status 'pending'. Admin melihat daftar pending, bisa terima atau tolak. Jika diterima, admin diarahkan untuk setting username & password, setelah itu mahasiswa bisa login."*
+
+**Q10: Bagaimana cara upload foto bekerja?**
+> *"File foto dipilih user melalui input type='file'. Saat form di-submit, file dikirim via enctype='multipart/form-data'. Di PHP, file diakses via `$_FILES['foto']`. Sistem memvalidasi ekstensi (png, jpg, jpeg, gif), lalu file dipindahkan ke folder `apps/mahasiswa/foto/` menggunakan `move_uploaded_file()`."*
+
+**Q11: Apa fungsi ON DELETE CASCADE di database?**
+> *"ON DELETE CASCADE artinya jika data di tabel parent (tbl_mahasiswa) dihapus, maka semua data terkait di tabel child (tbl_absensi, tbl_kegiatan, tbl_alasan) otomatis ikut terhapus. Ini menjaga integritas data agar tidak ada data yatim (orphan records)."*
+
+**Q12: Jelaskan perbedaan GET dan POST yang digunakan!**
+> *"GET digunakan untuk mengambil data dan parameter ditampilkan di URL, contohnya `?page=beranda` untuk routing dan `?cari=nama` untuk pencarian. POST digunakan untuk mengirim data sensitif seperti login dan menyimpan data ke database, datanya tidak terlihat di URL."*
+
+---
+
+### 🟡 Pertanyaan Lanjutan / Pengembangan
+
+**Q13: Apa kelemahan project ini dan bagaimana cara memperbaikinya?**
+> *"Kelemahannya: (1) Password masih menggunakan MD5 yang kurang aman, sebaiknya menggunakan password_hash(). (2) Belum ada fitur absensi pulang. (3) Belum ada export ke Excel/PDF. (4) Belum ada notifikasi email. Ke depan bisa ditambahkan fitur-fitur tersebut."*
+
+**Q14: Jika datanya sudah ribuan, apa yang perlu ditambahkan?**
+> *"Perlu ditambahkan pagination agar tidak semua data ditampilkan sekaligus, dan indexing pada kolom yang sering di-query seperti tanggal dan id_mahasiswa. Juga perlu optimasi query agar tidak menggunakan SELECT *."*
+
+**Q15: Bagaimana jika ingin diakses dari HP/mobile?**
+> *"Aplikasi sudah menggunakan Bootstrap yang responsive, tapi perlu penyempurnaan pada sidebar di mobile. Ke depan bisa dikembangkan menjadi Progressive Web App (PWA) atau dibuatkan API REST untuk aplikasi mobile native."*
+
+**Q16: Apa perbedaan `include` dan `require` di PHP?**
+> *"Keduanya untuk menyisipkan file. Bedanya, jika file tidak ditemukan: `include` hanya menampilkan warning dan script tetap berjalan, sedangkan `require` menampilkan fatal error dan script berhenti. Di project saya menggunakan `include` untuk menyisipkan modul halaman."*
+
+**Q17: Kenapa menggunakan AJAX di beberapa fitur?**
+> *"AJAX digunakan agar halaman tidak perlu reload saat menampilkan form dalam modal. Contohnya saat klik tombol 'Tambah Mahasiswa', jQuery AJAX mengambil file tambah.php dan menampilkannya di dalam modal Bootstrap tanpa reload seluruh halaman. Ini membuat user experience lebih baik."*
+
+---
+
+## 8. ISTILAH-ISTILAH PENTING
+
+| Istilah | Penjelasan |
+|---|---|
+| **CRUD** | Create, Read, Update, Delete — operasi dasar database |
+| **Session** | Penyimpanan data sementara di server untuk tiap user |
+| **Query** | Perintah untuk berinteraksi dengan database (SELECT, INSERT, UPDATE, DELETE) |
+| **JOIN** | Menggabungkan data dari 2 tabel atau lebih berdasarkan relasi |
+| **LEFT JOIN** | JOIN yang tetap menampilkan data tabel kiri meskipun tidak ada pasangan di tabel kanan |
+| **Foreign Key** | Kolom yang merujuk ke Primary Key tabel lain, menjaga integritas relasi |
+| **CASCADE** | Aksi otomatis mengikuti perubahan di tabel parent |
+| **AJAX** | Asynchronous JavaScript — request ke server tanpa reload halaman |
+| **Bootstrap** | Framework CSS untuk membuat tampilan web responsive |
+| **MD5** | Algoritma hashing satu arah untuk mengamankan password |
+| **LIKE** | Operator SQL untuk pencarian dengan pola (wildcard %) |
+| **AUTO_INCREMENT** | ID otomatis bertambah setiap data baru ditambahkan |
+
+---
+
+## 9. TIPS MENGHADAPI UJIAN
+
+> [!TIP]
+> 1. **Pahami alur**, bukan hafal kode — penguji ingin tahu Anda paham cara kerjanya
+> 2. **Siapkan demo** — jalankan aplikasi dan tunjukkan setiap fitur
+> 3. **Akui kelemahan** — tapi tunjukkan Anda tahu cara memperbaikinya
+> 4. **Jelaskan dengan bahasa sederhana** — hindari istilah teknis berlebihan kecuali ditanya
+> 5. **Tunjukkan kontribusi Anda** — jelaskan bagian mana yang paling menantang dan bagaimana Anda menyelesaikannya
